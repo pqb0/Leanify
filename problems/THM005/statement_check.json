@@ -1,0 +1,11 @@
+{
+  "problem": "THM005",
+  "stage": "A",
+  "status": "statement_elaborated_semantic_review_pending",
+  "statement_sha256": "287c62d21f868ff39e77355e4df0a729b2907ea77914f7cb5145ee3ce0babe7f",
+  "spec_sha256": "1e792ebb5918ef166a9d86e2c2cf5163feb9da3fd4a3f1f4addac463b2e725c9",
+  "lean_returncode": 0,
+  "lean_output": "AutoformalizationMVP/Generated/THM005.lean:6:8: warning: declaration uses `sorry`\n'Leanify.Generated.thm005' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 81.57,
+  "note": "Lean elaboration is not a proof. Independently review semantics."
+}

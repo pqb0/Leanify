@@ -1,0 +1,18 @@
+{
+  "problem": "THM005",
+  "stage": "B",
+  "status": "kernel_verified_semantic_audit_recorded",
+  "proof_changed_only": true,
+  "proof_sha256": "7a145abee4a445d145ab0235c396029c916e5b0ae44f93c98ba423931ac6d1f4",
+  "proof_bytes": 97,
+  "proof_nonblank_lines": 5,
+  "lean_returncode": 0,
+  "lean_output": "'Leanify.Generated.thm005' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 85.4,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "note": "Kernel-checked Lean theorem and recorded human semantic audit; neither this script nor Lean independently certifies informal-to-formal equivalence."
+}

@@ -26,3 +26,14 @@ problems/*/agent_runs/
 __pycache__/
 *.py[cod]
 problems/*/agent_runs/
+
+# Agent execution logs
+problems/*/agent_runs/*.log
+EOF\
+cat >> .gitignore <<'EOF'
+
+# Agent execution logs
+problems/*/agent_runs/*.log
+
+# Agent execution logs
+problems/*/agent_runs/*.log

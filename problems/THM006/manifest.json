@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "problem": "THM006",
+  "theorem": "Leanify.Generated.thm006",
+  "source_lean": "AutoformalizationMVP/Generated/THM006.lean",
+  "source_spec": "problems/THM006/source.md",
+  "created_utc": "2026-11-23T18:16:34.098601+00:00",
+  "spec_sha256": "cc02a2cc6867d31d3f3f66edddb36a308a78f1d5e72d65c059e877a6349751d7",
+  "scaffold_sha256": "22e725674db221c09f931913890a8cad165d1d1b7008d1df4e8d78b66cc8580b",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ]
+}

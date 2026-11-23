@@ -1,0 +1,14 @@
+{
+  "problem": "THM006",
+  "status": "human_semantic_review_recorded",
+  "approved_utc": "2026-11-23T18:27:47.002842+00:00",
+  "audit_method": "Human compared exact Lean statement against original informal source",
+  "statement_sha256": "cbfbbf76f8f7f609e360c5ad4b5b62100fb088a8c7619f09c65b0604ce76577e",
+  "spec_sha256": "cc02a2cc6867d31d3f3f66edddb36a308a78f1d5e72d65c059e877a6349751d7",
+  "frozen_source_sha256": "7ca08bc21c8c4e61331c5c5877344e80d38166e6fd2905b0e65fc2ec5c7c1bea",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ]
+}
