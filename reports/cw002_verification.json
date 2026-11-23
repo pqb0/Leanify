@@ -1,0 +1,13 @@
+{
+  "problem": "CW-002",
+  "status": "kernel_verified_semantic_review_pending",
+  "proof_changed_only": true,
+  "elapsed_seconds": 77.15,
+  "lean_returncode": 0,
+  "lean_output": "'AutoformalizationMVP.fano_packing_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ]
+}

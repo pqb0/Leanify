@@ -1,0 +1,14 @@
+{
+  "problem": "CW-003",
+  "approved_at_utc": "2026-11-23T15:19:45.756607+00:00",
+  "audit_method": "Human compared the exact Lean declaration against problems/CW003.md",
+  "statement_sha256": "7d774f9e191d8d0863ba394f76f0ebe82ced9410e2a24dc6f75d514c3da9d63d",
+  "spec_sha256": "7ff61c22fffe3b1393e9390d5d6ebc798f739be8454a6b588913f02edc67f5c0",
+  "frozen_source_sha256": "3f5d8d253db2d1693f819498188c478d62fa41e4fd1c0f02db56e5f8b20377ae",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "status": "statement_frozen_semantically_reviewed_by_human"
+}

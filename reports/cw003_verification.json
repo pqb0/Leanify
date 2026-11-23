@@ -1,0 +1,17 @@
+{
+  "problem": "CW-003",
+  "stage": "B",
+  "status": "kernel_verified_semantic_audit_recorded",
+  "proof_changed_only": true,
+  "proof_bytes": 972,
+  "proof_nonblank_lines": 22,
+  "lean_returncode": 0,
+  "lean_output": "'AutoformalizationMVP.cw003_matching_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 78.6,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "note": "Kernel verified exact frozen theorem; independent human semantic approval is recorded in lock."
+}

@@ -1,0 +1,11 @@
+{
+  "problem": "CW-003",
+  "stage": "A",
+  "status": "statement_elaborated_semantic_review_pending",
+  "statement_sha256": "7d774f9e191d8d0863ba394f76f0ebe82ced9410e2a24dc6f75d514c3da9d63d",
+  "spec_sha256": "7ff61c22fffe3b1393e9390d5d6ebc798f739be8454a6b588913f02edc67f5c0",
+  "lean_returncode": 0,
+  "lean_output": "AutoformalizationMVP/CW003.lean:13:8: warning: declaration uses `sorry`\n'AutoformalizationMVP.cw003_matching_bound' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 85.26,
+  "note": "Compilation with sorry checks syntax/types only; independently audit the statement before freezing."
+}
