@@ -1,0 +1,16 @@
+name: Lean kernel verification
+on:
+  push:
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+      - name: Independent finite audit
+        run: python3 -m unittest discover -s tests -v
+      - name: Run formalization gate
+        run: python3 scripts/pipeline.py verify

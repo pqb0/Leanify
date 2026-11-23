@@ -1,0 +1,8 @@
+{
+  "checked_at_utc": "2026-11-23T12:31:54.114634+00:00",
+  "problem": "CW-001",
+  "source": "AutoformalizationMVP/ConstantWeight.lean",
+  "status": "kernel_compiled_axiom_review_needed",
+  "compiler_output": "AutoformalizationMVP/ConstantWeight.lean:65:4: warning: Try this: intro h a ha b hb hab\n\nNote: This linter can be disabled with `set_option linter.tacticAnalysis.introMerge false`\nAutoformalizationMVP/ConstantWeight.lean:70:4: warning: Try this: intro h a ha b hb hab\n\nNote: This linter can be disabled with `set_option linter.tacticAnalysis.introMerge false`\n'ConstantWeightCodebook.hamming_add_twice_overlap' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ConstantWeightCodebook.overlap_le_iff_hamming_ge' depends on axioms: [propext, Classical.choice, Quot.sound]\n'ConstantWeightCodebook.overlap_bound_iff_distance_bound' depends on axioms: [propext, Classical.choice, Quot.sound]\n\n",
+  "hole_audit": "No prohibited tokens or sorryAx found. Review #print axioms output and mathematical statement before approval."
+}
