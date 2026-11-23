@@ -1,0 +1,28 @@
+# Lean and Lake build artifacts: keep toolchain and manifest, not local build cache.
+.lake/
+
+# OS and Python generated files.
+.DS_Store
+**/.DS_Store
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local environments and secrets.
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Raw model transcripts can be bulky and contain sensitive user data.
+# Keep the small run metadata agent_runs.jsonl, but do not commit raw logs.
+problems/*/agent_runs/
+
+# Generated files
+.lake/
+.DS_Store
+__pycache__/
+*.py[cod]
+problems/*/agent_runs/
