@@ -1,0 +1,11 @@
+{
+  "problem": "CW004",
+  "stage": "A",
+  "status": "statement_elaborated_semantic_review_pending",
+  "statement_sha256": "e772713718cbc0f724f87d63ec78770a5f6052f49710f16c575f4fbd1d60c7b6",
+  "spec_sha256": "2a8bacdd77ce0f5c9d8c59d9e085ac0243f04f9922ba0ea4a2f7d173a35a0907",
+  "lean_returncode": 0,
+  "lean_output": "AutoformalizationMVP/Generated/CW004.lean:6:8: warning: declaration uses `sorry`\n'Leanify.Generated.cw004' depends on axioms: [propext, sorryAx, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 69.72,
+  "note": "Lean elaboration is not a proof. Independently review semantics."
+}

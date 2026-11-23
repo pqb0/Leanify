@@ -1,0 +1,18 @@
+{
+  "problem": "CW004",
+  "stage": "B",
+  "status": "kernel_verified_semantic_audit_recorded",
+  "proof_changed_only": true,
+  "proof_sha256": "11306dbe5fff13ea92ae869dfa7c5dd4414e0dd3d5ca919b5e40b6f857d7ac11",
+  "proof_bytes": 723,
+  "proof_nonblank_lines": 15,
+  "lean_returncode": 0,
+  "lean_output": "'Leanify.Generated.cw004' depends on axioms: [propext, Classical.choice, Quot.sound]\n",
+  "elapsed_seconds": 75.32,
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "note": "Kernel-checked Lean theorem and recorded human semantic audit; neither this script nor Lean independently certifies informal-to-formal equivalence."
+}

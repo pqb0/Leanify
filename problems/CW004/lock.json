@@ -1,0 +1,14 @@
+{
+  "problem": "CW004",
+  "status": "human_semantic_review_recorded",
+  "approved_utc": "2026-11-23T16:42:26.960727+00:00",
+  "audit_method": "Human compared exact Lean statement against original informal source",
+  "statement_sha256": "e772713718cbc0f724f87d63ec78770a5f6052f49710f16c575f4fbd1d60c7b6",
+  "spec_sha256": "2a8bacdd77ce0f5c9d8c59d9e085ac0243f04f9922ba0ea4a2f7d173a35a0907",
+  "frozen_source_sha256": "317f5edfdc76338177aefe9392daf457809a606d141fe76a153a8168c9a04d60",
+  "allowed_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ]
+}
