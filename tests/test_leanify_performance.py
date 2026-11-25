@@ -37,7 +37,7 @@ class OptimizationTests(unittest.TestCase):
              patch.object(app.subprocess, 'run', side_effect=fake_subprocess):
             self.assertEqual(self.ex.agent('statement', 20, 'provider/free'), 0)
         event = json.loads((self.ex.home / 'agent_runs.jsonl').read_text().strip())
-        self.assertEqual(event['schema_version'], 2)
+        self.assertEqual(event['schema_version'], 3)
         self.assertLessEqual(event['started_utc'], event['finished_utc'])
         self.assertGreaterEqual(event['elapsed_seconds'], 0)
         self.assertEqual(event['model'], 'provider/free')
@@ -69,11 +69,11 @@ class OptimizationTests(unittest.TestCase):
         self.assertIn('statement', result['stage_wall_times'])
         self.assertEqual(result['stage_wall_times']['statement']['final_check_exit_code'], 0)
 
-    def test_run_phase_does_not_verify_if_agent_failed(self):
+    def test_run_phase_requires_approval_for_failed_proof_agent(self):
         with patch.object(self.ex, 'agent', return_value=1), \
-             patch.object(self.ex, 'verify', side_effect=AssertionError('Must not check')):
+             patch.object(self.ex, 'verify', side_effect=AssertionError('No approval')):
             self.assertEqual(self.ex.run_phase('proof', 30, 30), 1)
-        self.assertEqual(self.ex.metrics()['stage_wall_times']['proof']['final_check_exit_code'], None)
+        self.assertIsNone(self.ex.metrics()['stage_wall_times']['proof']['final_check_exit_code'])
 
     def test_stage_wall_metrics_not_rewritten_by_later_manual_check(self):
         with patch.object(self.ex, 'agent', return_value=0), \

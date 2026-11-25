@@ -55,6 +55,34 @@ def read_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def read_jsonl(path: Path) -> list[dict]:
+    """Read append-only events; old schema versions remain valid."""
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()
+            if line.strip()]
+
+
+def append_jsonl(path: Path, event: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a', encoding='utf-8') as f:
+        f.write(json.dumps(event, ensure_ascii=False) + '\n')
+
+
+def proof_fingerprint(source: str) -> str | None:
+    try:
+        return checksum(parts(source)[3])
+    except ValueError:
+        return None
+
+
+def frozen_fingerprint(source: str) -> str | None:
+    try:
+        return checksum(outside_proof(source))
+    except ValueError:
+        return None
+
+
 def parts(source: str) -> tuple[str, str, str, str, str]:
     """Split on four exact, uniquely occurring region markers."""
     for marker in (SBEGIN, SEND, PBEGIN, PEND):
@@ -436,8 +464,20 @@ kernel verification until the controller produces its independent report.
             raise ValueError('Frozen theorem statement changed')
         return lock, src
 
-    def verify(self, timeout: int) -> int:
-        result = {'problem': self.id, 'stage': 'B', 'status': 'not_checked', 'proof_changed_only': False}
+    def verify(self, timeout: int, *, origin: str = 'manual', agent_log: str | None = None) -> int:
+        """Independently verify the current file, including after a failed agent.
+
+        The verification history is append-only. The latest report is a snapshot.
+        """
+        result = {'problem': self.id, 'stage': 'B', 'status': 'not_checked',
+                  'proof_changed_only': False, 'origin': origin,
+                  'agent_log': agent_log, 'checked_utc': now()}
+        try:
+            # Capture provenance even for a failed check: the current file may
+            # contain an incomplete proof or a tampered frozen statement.
+            result['source_sha256'] = checksum(self.source())
+        except OSError:
+            result['source_sha256'] = None
         try:
             lock, src = self.frozen_integrity()
             _, _, _, proof, _ = parts(src)
@@ -474,6 +514,14 @@ kernel verification until the controller produces its independent report.
         except (OSError, ValueError, KeyError, json.JSONDecodeError, subprocess.TimeoutExpired) as e:
             result.update(status='failed', error=str(e))
         save_json(self.verification_report, result)
+        append_jsonl(self.home / 'verification_runs.jsonl', {
+            'schema_version': 1, 'checked_utc': result['checked_utc'],
+            'origin': origin, 'agent_log': agent_log,
+            'status': result['status'], 'elapsed_seconds': result.get('elapsed_seconds'),
+            'source_sha256': result.get('source_sha256'),
+            'proof_sha256': result.get('proof_sha256'),
+            'error': result.get('error'),
+        })
         print(json.dumps(result, indent=2))
         return 0 if result['status'] == 'kernel_verified_semantic_audit_recorded' else 1
 
@@ -501,39 +549,80 @@ kernel verification until the controller produces its independent report.
         ordinal = 1
         while (logs / f'{phase}_{ordinal:03}.log').exists():
             ordinal += 1
-        output_path = logs / f'{phase}_{ordinal:03}.log'
+        attempt_id = f'{phase}_{ordinal:03}'
+        output_path = logs / f'{attempt_id}.log'
         argv = ['opencode', 'run', '--agent', 'build']
         if model:
             argv.extend(['--model', model])
         argv.append(self.prompt(phase))
+        before_source = self.source()
+        # Each attempt retains the exact before/after files. Snapshots are
+        # evidence and never replace the authoritative generated Lean file.
+        snapshots = self.home / 'attempt_snapshots'
+        snapshots.mkdir(parents=True, exist_ok=True)
+        before_path = snapshots / f'{attempt_id}_before.lean'
+        after_path = snapshots / f'{attempt_id}_after.lean'
+        before_path.write_text(before_source, encoding='utf-8')
         print(f'Launching OpenCode {phase} for {self.id}; log: {output_path.relative_to(self.root)}', flush=True)
-        started_utc = now()  # Capture BEFORE invoking the agent (fixed in v0.4).
+        started_utc = now()
         start = time.monotonic()
         rc: int | None = None
+        failure = None
         try:
             with output_path.open('w', encoding='utf-8') as log:
-                proc = subprocess.run(argv, cwd=self.root, stdout=log, stderr=subprocess.STDOUT, timeout=timeout)
+                proc = subprocess.run(argv, cwd=self.root, stdout=log,
+                                      stderr=subprocess.STDOUT, timeout=timeout)
                 rc = proc.returncode
             if rc != 0:
                 print(f'OpenCode exited {rc}; see {output_path.relative_to(self.root)}', file=sys.stderr)
         except (OSError, subprocess.TimeoutExpired) as exc:
+            failure = str(exc)
             print(f'OpenCode invocation failed: {exc}', file=sys.stderr)
         finally:
             finished_utc = now()
-            event = {'phase': phase, 'started_utc': started_utc, 'finished_utc': finished_utc,
-                     'elapsed_seconds': round(time.monotonic() - start, 2),
-                     'opencode_exit_code': rc, 'log': str(output_path.relative_to(self.root)),
-                     'model': model or 'OpenCode default', 'schema_version': 2}
-            with (self.home / 'agent_runs.jsonl').open('a', encoding='utf-8') as f:
-                f.write(json.dumps(event) + '\n')
+            try:
+                after_source = self.source()
+                after_path.write_text(after_source, encoding='utf-8')
+                after_sha = checksum(after_source)
+                after_proof_sha = proof_fingerprint(after_source)
+                after_frozen_sha = frozen_fingerprint(after_source)
+                after_rel = str(after_path.relative_to(self.root))
+            except OSError as exc:
+                after_sha = after_proof_sha = after_frozen_sha = after_rel = None
+                failure = failure or f'Cannot snapshot post-agent source: {exc}'
+            before_frozen_sha = frozen_fingerprint(before_source)
+            event = {
+                'phase': phase, 'attempt_id': attempt_id,
+                'started_utc': started_utc, 'finished_utc': finished_utc,
+                'elapsed_seconds': round(time.monotonic() - start, 2),
+                'opencode_exit_code': rc,
+                'log': str(output_path.relative_to(self.root)),
+                'model': model or 'OpenCode default', 'schema_version': 3,
+                'before_snapshot': str(before_path.relative_to(self.root)),
+                'after_snapshot': after_rel,
+                'source_sha256_before': checksum(before_source),
+                'source_sha256_after': after_sha,
+                'proof_sha256_before': proof_fingerprint(before_source),
+                'proof_sha256_after': after_proof_sha,
+                'frozen_sha256_before': before_frozen_sha,
+                'frozen_sha256_after': after_frozen_sha,
+                'source_changed': after_sha is not None and checksum(before_source) != after_sha,
+                'proof_changed': (after_proof_sha != proof_fingerprint(before_source)
+                                  if after_proof_sha is not None else None),
+                'frozen_region_changed': (after_frozen_sha != before_frozen_sha
+                                          if after_frozen_sha is not None else None),
+                'error': failure,
+            }
+            append_jsonl(self.home / 'agent_runs.jsonl', event)
         return 0 if rc == 0 else 1
 
     def run_phase(self, phase: str, agent_timeout: int, lean_timeout: int,
                   model: str | None = None) -> int:
-        """Run one agent then exactly one authoritative controller check.
+        """Run an agent, then independently verify all completed proof candidates.
 
-        This wrapper records the complete active Stage A/B wall duration before
-        any future standalone `verify` can replace the last verification report.
+        A failed agent can still leave a valid proof. Such a result counts as a
+        verified theorem but NOT as a successful OpenCode invocation.
+        Statement failures still stop before their elaboration check.
         """
         if phase not in ('statement', 'proof'):
             raise ValueError('Phase must be statement or proof')
@@ -541,48 +630,83 @@ kernel verification until the controller produces its independent report.
         start = time.monotonic()
         agent_rc = None
         check_rc = None
+        agent_event = None
+        outcome = 'not_checked'
         try:
+            old_event_count = len(read_jsonl(self.home / 'agent_runs.jsonl'))
             agent_rc = self.agent(phase, agent_timeout, model)
-            if agent_rc == 0:
-                check_rc = (self.statement_check(lean_timeout) if phase == 'statement'
-                            else self.verify(lean_timeout))
-            return 1 if agent_rc != 0 else check_rc
+            events = read_jsonl(self.home / 'agent_runs.jsonl')
+            fresh_events = events[old_event_count:]
+            agent_event = next((e for e in reversed(fresh_events) if e.get('phase') == phase), None)
+            if phase == 'statement':
+                if agent_rc == 0:
+                    check_rc = self.statement_check(lean_timeout)
+                    outcome = 'statement_elaborated' if check_rc == 0 else 'statement_check_failed'
+                else:
+                    outcome = 'statement_agent_failed'
+            elif self.lock.exists():
+                # On a provider failure the current file may still contain a
+                # fully written proof. The SAME independent frozen source,
+                # forbidden-token and axiom checks apply as on normal success.
+                log = agent_event.get('log') if agent_event else None
+                check_rc = self.verify(lean_timeout, origin='post_agent_exit', agent_log=log)
+                if check_rc == 0 and agent_rc != 0 and agent_event and agent_event.get('proof_changed') is True:
+                    outcome = 'verified_after_agent_failure'
+                    print('Leanify recovered a newly edited kernel-verified proof after agent failure.', flush=True)
+                elif check_rc == 0 and agent_rc != 0 and agent_event:
+                    outcome = 'verified_existing_proof_after_agent_failure'
+                    print('Leanify verified the existing proof; the failed agent did not change it.', flush=True)
+                elif check_rc == 0 and agent_rc != 0:
+                    outcome = 'verified_existing_proof_without_agent'
+                    print('Leanify verified the existing proof; no new model invocation was recorded.', flush=True)
+                elif check_rc == 0:
+                    outcome = 'verified_after_agent_success'
+                elif agent_rc != 0:
+                    outcome = 'agent_failed_proof_not_verified'
+                else:
+                    outcome = 'proof_not_verified'
+            else:
+                outcome = 'proof_agent_failed_missing_approval' if agent_rc != 0 else 'proof_missing_approval'
+            return 0 if check_rc == 0 else 1
         finally:
-            event = {'schema_version': 1, 'phase': phase,
-                     'started_utc': started_utc, 'finished_utc': now(),
-                     'elapsed_seconds': round(time.monotonic() - start, 2),
-                     'agent_exit_code': agent_rc, 'final_check_exit_code': check_rc,
-                     'model': model or 'OpenCode default'}
-            with (self.home / 'stage_runs.jsonl').open('a', encoding='utf-8') as f:
-                f.write(json.dumps(event) + '\n')
+            event = {
+                'schema_version': 2, 'phase': phase,
+                'started_utc': started_utc, 'finished_utc': now(),
+                'elapsed_seconds': round(time.monotonic() - start, 2),
+                'agent_exit_code': agent_rc, 'final_check_exit_code': check_rc,
+                'model': model or 'OpenCode default',
+                'agent_log': agent_event.get('log') if agent_event else None,
+                'agent_attempt_id': agent_event.get('attempt_id') if agent_event else None,
+                'source_sha256_before': agent_event.get('source_sha256_before') if agent_event else None,
+                'source_sha256_after': agent_event.get('source_sha256_after') if agent_event else None,
+                'source_changed': agent_event.get('source_changed') if agent_event else None,
+                'proof_changed': agent_event.get('proof_changed') if agent_event else None,
+                'frozen_region_changed': agent_event.get('frozen_region_changed') if agent_event else None,
+                'outcome': outcome,
+            }
+            append_jsonl(self.home / 'stage_runs.jsonl', event)
             print(f'Leanify {phase} stage elapsed: {event["elapsed_seconds"]:.2f} s '
                   '(agent + controller check; excludes human audit)', flush=True)
 
     def metrics(self) -> dict:
-        """Last recorded agent run per phase + final checks. Review gap excluded.
-
-        Historical v0.3 events recorded `started_utc` *after* completion, so
-        older timestamps are explicitly labeled non-start timestamps.
-        """
+        """Full attempt accounting, plus legacy snapshots for compatibility."""
         result: dict = {'problem': self.id, 'agent_phases': {}, 'lean_checks': {}}
-        records = self.home / 'agent_runs.jsonl'
-        if records.exists():
-            for line in records.read_text(encoding='utf-8').splitlines():
-                if not line.strip():
-                    continue
-                event = json.loads(line)
-                phase = event.get('phase')
-                if phase not in ('statement', 'proof'):
-                    continue
-                result['agent_phases'][phase] = {
-                    'elapsed_seconds': event.get('elapsed_seconds'),
-                    'model': event.get('model'),
-                    'opencode_exit_code': event.get('opencode_exit_code'),
-                    'started_utc': event.get('started_utc'),
-                    'finished_utc': event.get('finished_utc'),
-                    'timestamp_note': ('accurate_start' if 'finished_utc' in event
-                                       else 'v0.3: started_utc was recorded at completion'),
-                }
+        agents = [e for e in read_jsonl(self.home / 'agent_runs.jsonl')
+                  if e.get('phase') in ('statement', 'proof')]
+        stages = [e for e in read_jsonl(self.home / 'stage_runs.jsonl')
+                  if e.get('phase') in ('statement', 'proof')]
+        checks = read_jsonl(self.home / 'verification_runs.jsonl')
+        for event in agents:
+            phase = event['phase']
+            result['agent_phases'][phase] = {
+                'elapsed_seconds': event.get('elapsed_seconds'),
+                'model': event.get('model'),
+                'opencode_exit_code': event.get('opencode_exit_code'),
+                'started_utc': event.get('started_utc'),
+                'finished_utc': event.get('finished_utc'),
+                'timestamp_note': ('accurate_start' if 'finished_utc' in event
+                                   else 'v0.3: started_utc was recorded at completion'),
+            }
         for phase, path in [('statement', self.statement_report), ('proof', self.verification_report)]:
             if path.exists():
                 report = read_json(path)
@@ -592,24 +716,45 @@ kernel verification until the controller produces its independent report.
                 }
         durations = [x.get('elapsed_seconds') for x in result['agent_phases'].values()]
         durations += [x.get('elapsed_seconds') for x in result['lean_checks'].values()]
-        result['legacy_snapshot_sum_seconds'] = round(sum(x for x in durations if isinstance(x, (int, float))), 2)
-        # Stage wall times are authoritative for v0.4+ pipeline runs; report
-        # overwrites from a later manual `verify` cannot retroactively change them.
-        stage_events_path = self.home / 'stage_runs.jsonl'
-        if stage_events_path.exists():
-            result['stage_wall_times'] = {}
-            for line in stage_events_path.read_text(encoding='utf-8').splitlines():
-                if line.strip():
-                    event = json.loads(line)
-                    if event.get('phase') in ('statement', 'proof'):
-                        result['stage_wall_times'][event['phase']] = event
-            result['stage_active_wall_seconds'] = round(sum(
-                entry['elapsed_seconds'] for entry in result['stage_wall_times'].values()), 2)
-        result['note'] = ('Stage wall times (v0.4+) are captured during each actual pipeline stage, '
-                          'excluding human review. Legacy snapshot sum combines latest agent events '
-                          'and latest stage reports; manual verification can overwrite a report, '
-                          'so do NOT treat that legacy sum as a measured end-to-end runtime. '
-                          'Intermediate Lean calls inside agent time remain unseparated.')
+        result['legacy_snapshot_sum_seconds'] = round(
+            sum(x for x in durations if isinstance(x, (int, float))), 2)
+        result['stage_wall_times'] = {}
+        for event in stages:
+            result['stage_wall_times'][event['phase']] = event
+        result['stage_active_wall_seconds'] = round(sum(
+            e.get('elapsed_seconds') or 0 for e in result['stage_wall_times'].values()), 2)
+        result['cumulative_stage_wall_seconds'] = round(sum(
+            e.get('elapsed_seconds') or 0 for e in stages), 2)
+        result['agent_attempt_totals'] = {
+            'statement': sum(1 for e in agents if e['phase'] == 'statement'),
+            'proof': sum(1 for e in agents if e['phase'] == 'proof'),
+        }
+        result['cumulative_agent_seconds'] = round(sum(
+            e.get('elapsed_seconds') or 0 for e in agents), 2)
+        result['agent_attempts'] = [dict(e) for e in agents]
+        result['stage_attempts'] = [dict(e) for e in stages]
+        result['verification_attempts'] = [dict(e) for e in checks]
+        result['verified_after_agent_failure_count'] = sum(
+            e.get('outcome') == 'verified_after_agent_failure' for e in stages)
+        result['manual_verification_seconds'] = round(sum(
+            e.get('elapsed_seconds') or 0 for e in checks if e.get('origin') == 'manual'), 2)
+        result['total_recorded_active_seconds'] = round(
+            result['cumulative_stage_wall_seconds'] + result['manual_verification_seconds'], 2)
+        result['latest_stage_outcome'] = stages[-1].get('outcome') if stages else None
+        # Historical v0.4 standalone checks were not appended to a history.
+        # Expose the last report separately; do not silently count it twice.
+        if not checks and self.verification_report.exists():
+            last = read_json(self.verification_report)
+            if not any(s.get('phase') == 'proof' and s.get('final_check_exit_code') is not None
+                       for s in stages):
+                result['legacy_unattributed_proof_check_seconds'] = last.get('elapsed_seconds')
+        result['note'] = (
+            'Cumulative stage wall time sums ALL recorded stage attempts, not just the latest '
+            'per phase. Standalone verification time is included only when recorded in the '
+            'v0.4.1 verification history. Existing v0.3/v0.4 runs lack per-attempt file '
+            'provenance and standalone-check history; these values cannot be reconstructed '
+            'from the latest snapshots. Human review and idle time are excluded. Agent '
+            'time includes any internal Lean LSP/tool calls.')
         return result
 
     def benchmark_imports(self, imports: list[str], repeats: int, timeout: int) -> int:
@@ -714,6 +859,8 @@ kernel verification until the controller produces its independent report.
                 data['stage'] = 'awaiting_semantic_review'
         if self.lock.exists():
             data['stage'] = 'approved_for_proof'
+            data['statement_check_status'] = data.get('statement_status')
+            data['statement_status'] = 'human_semantic_review_recorded'
         if self.verification_report.exists():
             rep = read_json(self.verification_report)
             data['proof_status'] = rep.get('status')
@@ -725,6 +872,12 @@ kernel verification until the controller produces its independent report.
                     data['stage'] = 'kernel_verified'
                 except (OSError, ValueError, KeyError, json.JSONDecodeError):
                     data['stage'] = 'source_changed_since_verification'
+        if self.lock.exists() and data['stage'] != 'kernel_verified':
+            try:
+                self.frozen_integrity()
+            except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+                data['stage'] = 'source_changed_since_verification'
+                data['integrity_error'] = str(exc)
         return data
 
 

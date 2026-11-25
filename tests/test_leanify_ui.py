@@ -52,6 +52,32 @@ class DashboardTests(unittest.TestCase):
             'elapsed_seconds': 0.4,
         })
 
+    def test_dashboard_exposes_cumulative_recovery_metrics(self):
+        leanify.append_jsonl(self.ex.home / 'agent_runs.jsonl', {
+            'phase': 'proof', 'log': 'problems/THM009/agent_runs/proof_001.log',
+            'elapsed_seconds': 22.7, 'opencode_exit_code': 1, 'schema_version': 2,
+        })
+        leanify.append_jsonl(self.ex.home / 'stage_runs.jsonl', {
+            'phase': 'proof', 'agent_log': 'problems/THM009/agent_runs/proof_001.log',
+            'elapsed_seconds': 24.7, 'agent_exit_code': 1, 'final_check_exit_code': 0,
+            'outcome': 'verified_after_agent_failure', 'schema_version': 2,
+        })
+        detail = ui.describe_problem(self.root, 'THM009')
+        self.assertEqual(detail['recovery']['recovered_count'], 1)
+        self.assertEqual(detail['recovery']['latest_outcome'], 'verified_after_agent_failure')
+        self.assertEqual(detail['metrics']['cumulative_stage_wall_seconds'], 24.7)
+        row = ui.problem_list(self.root)[0]
+        self.assertEqual(row['active_seconds'], 24.7)
+        self.assertEqual(row['proof_attempts'], 1)
+        self.assertEqual(row['recovered_verifications'], 1)
+
+    def test_frontend_has_attempt_timeline_and_recovery_controls(self):
+        src = (ui.ASSETS / 'app.js').read_text(encoding='utf-8')
+        self.assertIn('function attemptHistory', src)
+        self.assertIn('Cumulative recorded active time', src)
+        self.assertIn('Verify saved proof', src)
+        self.assertIn('Retry using selected model', src)
+
     def test_draft_and_listing(self):
         rows = ui.problem_list(self.root)
         self.assertEqual(len(rows), 1)

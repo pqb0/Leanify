@@ -78,9 +78,11 @@ def problem_list(root):
             ex = core.Experiment(home.name, root)
             row = ex.status()
             met = ex.metrics()
-            row['active_seconds'] = met.get('stage_active_wall_seconds')
+            row['active_seconds'] = met.get('total_recorded_active_seconds')
             row['imports'] = (safe_read_json(ex.statement_report) or {}).get('selected_imports', [])
             row['created_utc'] = (safe_read_json(ex.manifest) or {}).get('created_utc')
+            row['proof_attempts'] = met.get('agent_attempt_totals', {}).get('proof', 0)
+            row['recovered_verifications'] = met.get('verified_after_agent_failure_count', 0)
             result.append(row)
         except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
             result.append({'problem': home.name, 'stage': 'error', 'error': str(exc)})
@@ -121,7 +123,14 @@ def describe_problem(root, identifier):
             'spec': spec, 'lean': text,
             'source_sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(),
             'spec_sha256': hashlib.sha256(spec.encode('utf-8')).hexdigest(),
-            'logs': logfiles, 'benchmarks': benchmarks}
+            'logs': logfiles, 'benchmarks': benchmarks,
+            'recovery': {
+                'latest_outcome': metrics.get('latest_stage_outcome'),
+                'recovered_count': metrics.get('verified_after_agent_failure_count', 0),
+                'can_verify_saved_proof': bool(lock),
+                'can_retry_proof': bool(lock) and status.get('stage') != 'kernel_verified',
+                'proof_attempts': metrics.get('agent_attempt_totals', {}).get('proof', 0),
+            }}
 
 
 def problem_log(root, identifier, key):
