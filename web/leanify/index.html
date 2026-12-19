@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="leanify-token" content="__SESSION_TOKEN__">
+  <meta name="theme-color" content="#0c111b">
+  <title>Leanify · Research Workspace</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./latex.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">λ</div><div><div class="brand-title">leanify<span class="brand-cursor">_</span></div><div class="brand-subtitle">FORMAL RESEARCH STUDIO</div></div></div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-topline"><span>WORKSPACE</span><span id="problem-count">0</span></div>
+      <button id="new-project" class="btn primary full"><span class="plus">＋</span> New theorem</button>
+      <label for="problem-search" class="sr-only">Filter experiments</label>
+      <input id="problem-search" class="search" type="search" placeholder="Search experiments..." autocomplete="off">
+      <div id="problem-list" class="problem-list"></div>
+      <div class="sidebar-footer">
+        <div class="connection"><span class="connection-dot"></span> Local workspace <span class="online">CONNECTED</span></div>
+        <div class="footer-mini">Leanify v0.4.2 · Dashboard preview</div>
+        <div class="footer-mini">CLI remains authoritative</div>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-chevron">/</span><strong id="crumb-id">Overview</strong></div>
+        <div class="header-actions"><span class="local-chip"><span class="connection-dot"></span> 127.0.0.1</span><button id="refresh" class="btn small ghost">↻ <span class="hide-small">Refresh</span></button></div>
+      </header>
+      <main class="content">
+        <div class="page-heading"><div><div class="eyebrow">RESEARCH PIPELINE <span class="eyebrow-separator">/</span> LEAN 4 + MATHLIB</div><h1 id="page-title">Experiments</h1><p id="page-subtitle">Manage natural-language formalization, semantic review and verified proofs.</p></div><div id="page-stage" class="status-chip">—</div></div>
+        <div class="stats" id="stats"></div>
+        <div id="empty-state" class="card empty" hidden><div class="empty-icon">λ</div><h2>No experiments yet</h2><p>Create a theorem to start the statement-generation and proof workflow.</p><button class="btn primary" id="empty-create">Create your first theorem</button></div>
+        <div id="workspace" hidden>
+          <section class="card workflow-card"><div class="card-top"><div><div class="eyebrow">PIPELINE</div><h2>Verification workflow</h2></div><div class="secondary-label" id="workflow-note">Audit gate enforced</div></div><div class="workflow" id="workflow"></div><div class="controls" id="controls"></div><div class="model-bar"><label for="model-input">AGENT MODEL</label><input id="model-input" class="field" spellcheck="false" autocomplete="off" aria-label="OpenCode model"><button id="scan-ollama" class="btn outline small" type="button">Find Ollama</button><select id="ollama-select" class="field" aria-label="Installed Ollama models"><option value="">Local models…</option></select><span id="ollama-status" class="small-note"></span></div></section>
+          <div class="tabs" id="tabs" role="tablist" aria-label="Experiment details"><button class="tab active" data-tab="overview" role="tab" aria-selected="true">Overview</button><button class="tab" data-tab="logs" role="tab" aria-selected="false">Agent logs</button><button class="tab" data-tab="console" role="tab" aria-selected="false">Command console</button><button class="tab" data-tab="metrics" role="tab" aria-selected="false">Metrics</button><button class="tab" data-tab="files" role="tab" aria-selected="false">Source files</button><button class="tab" data-tab="latex" role="tab" aria-selected="false">LaTeX export</button></div>
+          <section id="tab-overview" class="tab-content"></section>
+          <section id="tab-logs" class="tab-content" hidden></section>
+          <section id="tab-console" class="tab-content" hidden></section>
+          <section id="tab-metrics" class="tab-content" hidden></section>
+          <section id="tab-files" class="tab-content" hidden></section><section id="tab-latex" class="tab-content" hidden></section>
+        </div>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="modal-backdrop" id="modal-backdrop" hidden><div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div></div>
+</body>
+</html>

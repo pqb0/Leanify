@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leanify — Verified mathematical experiments</title>
+<meta name="description" content="Leanify research and formal proof experiments in Lean 4 and Mathlib.">
+<link rel="stylesheet" href="./site.css"><script defer src="./latex.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<script defer src="./site.js"></script>
+</head><body>
+<header class="top"><a class="logo" href="./"><b>λ</b> leanify<span class="accent">_</span></a><nav><a href="#experiments">Experiments</a><a href="#method">Method</a><a href="https://github.com/pqb0/Leanify">Source ↗</a></nav></header>
+<main>
+<section class="hero"><div class="eyebrow">LEAN 4 · MATHLIB · AUTOFORMALIZATION</div><h1>From a mathematical claim<br><em>to a kernel-checked proof.</em></h1><p>Leanify translates informal theorems into Lean, freezes statements after human review, and verifies generated proofs independently. This public gallery contains only explicitly exported records; proof execution and local Ollama remain on your computer.</p><div class="actions"><a href="#experiments" class="button primary">Explore proofs</a><a href="https://github.com/pqb0/Leanify" class="button">View source</a></div></section>
+<section class="stats" id="stats"><div><b id="count">0</b><span>Published experiments</span></div><div><b id="verified-count">0</b><span>Verified records</span></div><div><b>Lean 4</b><span>Formal proof assistant</span></div></section>
+<section class="content" id="experiments"><div class="eyebrow">PUBLIC PROOF GALLERY</div><h2>Experiments</h2><p>Choose a theorem to inspect its mathematical statement, readable proof outline, exact Lean code, and downloadable LaTeX. Publication is a snapshot, not a live view of the local workspace.</p><div class="layout"><aside><div id="items"></div></aside><article class="detail" id="detail"><div class="placeholder">No public results yet. Export selected verified theorems from the local Leanify project.</div></article></div></section>
+<section id="method" class="method"><div class="eyebrow">WHY THE DISTINCTION MATTERS</div><h2>What verification does—and does not—establish</h2><div class="steps"><div><span>01</span><h3>Translate</h3><p>AI proposes a Lean theorem and targeted Mathlib imports.</p></div><div><span>02</span><h3>Audit</h3><p>A person compares the formal statement with the intended claim before it is frozen.</p></div><div><span>03</span><h3>Prove</h3><p>An agent searches and repairs a formal proof using Lean feedback.</p></div><div><span>04</span><h3>Verify</h3><p>The independent Lean check accepts the formal theorem. It does not certify the informal translation or any LaTeX paraphrase.</p></div></div></section>
+<section class="local-note"><h2>Want to run new proofs or use Ollama?</h2><p>Use the local Research Studio at <code>http://127.0.0.1:8765/</code>. A static GitHub Pages site cannot run Lean, OpenCode or your Mac's Ollama process. The local dashboard provides model discovery, controls, live logs, and metrics.</p></section>
+</main><footer>Leanify · Public research snapshot · <a href="https://github.com/pqb0/Leanify">GitHub repository</a></footer>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+</body></html>

@@ -1,0 +1,73 @@
+[
+  {
+    "problem": "THM007",
+    "title": "For any type α and sets A, B, C of α, A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C).",
+    "demo": false,
+    "spec": "For any type α and sets A, B, C of α, A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C).",
+    "lean": "-- LEANIFY_IMPORTS_BEGIN\nimport Mathlib.Data.Set.Basic\n-- LEANIFY_IMPORTS_END\nnamespace Leanify.Generated\n-- LEANIFY_STATEMENT_BEGIN\ntheorem thm007 (α : Type*) (A B C : Set α) :\n    A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C) := by\n-- LEANIFY_STATEMENT_END\n  -- LEANIFY_PROOF_BEGIN\nexact Set.inter_union_distrib_left A B C\n  -- LEANIFY_PROOF_END\nend Leanify.Generated\n",
+    "status": {
+      "stage": "kernel_verified",
+      "problem": "THM007"
+    },
+    "verification": {
+      "status": "kernel_verified_semantic_audit_recorded",
+      "axioms": [
+        "Quot.sound",
+        "propext"
+      ],
+      "proof_nonblank_lines": 1,
+      "proof_sha256": "f8611eb933d63230429c8f3097c4b1bc438fcac5eda8559460cfb4fe9168a59e"
+    },
+    "metrics": {
+      "stage_active_wall_seconds": 115.3
+    }
+  },
+  {
+    "problem": "THM009",
+    "title": "For every natural number n, let F be a finite family of three-element subsets of Fin (3*n+2). ",
+    "demo": false,
+    "spec": "For every natural number n, let F be a finite family of three-element subsets of Fin (3*n+2). If every two distinct members of F are disjoint, then F has at most n members.",
+    "lean": "-- LEANIFY_IMPORTS_BEGIN\nimport Mathlib.Data.Finset.Card\nimport Mathlib.Data.Finset.Disjoint\nimport Mathlib.Data.Fin.Basic\n-- LEANIFY_IMPORTS_END\nnamespace Leanify.Generated\n-- LEANIFY_STATEMENT_BEGIN\ntheorem thm009 (n : ℕ) (F : Finset (Finset (Fin (3 * n + 2))))\n    (hthree : ∀ A ∈ F, A.card = 3)\n    (hdisj : ∀ A ∈ F, ∀ B ∈ F, A ≠ B → Disjoint A B) :\n    F.card ≤ n := by\n-- LEANIFY_STATEMENT_END\n  -- LEANIFY_PROOF_BEGIN\nclassical\n  have hUexists : ∀ G : Finset (Finset (Fin (3 * n + 2))),\n      (∀ A ∈ G, A.card = 3) →\n      (∀ A ∈ G, ∀ B ∈ G, A ≠ B → Disjoint A B) →\n      ∃ U : Finset (Fin (3 * n + 2)),\n        (∀ x, x ∈ U ↔ ∃ A ∈ G, x ∈ A) ∧ U.card = 3 * G.card := by\n    intro G\n    induction G using Finset.induction_on with\n    | empty =>\n        intro _ _\n        exact ⟨∅, by simp, by simp⟩\n    | insert A s hA ih =>\n        intro hthreeG hdisjG\n        obtain ⟨U, hUmem, hUcard⟩ := ih\n          (fun B hB => hthreeG B (Finset.mem_insert_of_mem hB))\n          (fun B hB C hC hBC =>\n            hdisjG B (Finset.mem_insert_of_mem hB) C (Finset.mem_insert_of_mem hC) hBC)\n        refine ⟨A ∪ U, ?_, ?_⟩\n        · intro x\n          rw [Finset.mem_union, hUmem x]\n          constructor\n          · rintro (hxA | ⟨B, hB, hxB⟩)\n            · exact ⟨A, Finset.mem_insert_self A s, hxA⟩\n            · exact ⟨B, Finset.mem_insert_of_mem hB, hxB⟩\n          · rintro ⟨B, hB, hxB⟩\n            rcases Finset.mem_insert.mp hB with rfl | hB\n            · exact Or.inl hxB\n            · exact Or.inr ⟨B, hB, hxB⟩\n        · have hdisjAU : Disjoint A U := by\n            rw [Finset.disjoint_left]\n            intro x hxA hxU\n            obtain ⟨B, hB, hxB⟩ := (hUmem x).mp hxU\n            have hAB : A ≠ B := by\n              intro h\n              exact hA (h.symm ▸ hB)\n            exact (Finset.disjoint_left.mp\n              (hdisjG A (Finset.mem_insert_self A s) B\n                (Finset.mem_insert_of_mem hB) hAB)) hxA hxB\n          rw [Finset.card_union_of_disjoint hdisjAU,\n            hthreeG A (Finset.mem_insert_self A s), hUcard,\n            Finset.card_insert_of_notMem hA]\n          omega\n  obtain ⟨U, hUmem, hUcard⟩ := hUexists F hthree hdisj\n  have hUle : U.card ≤ 3 * n + 2 := by\n    have hcard : (U.image Fin.val).card = U.card :=\n      Finset.card_image_of_injective U Fin.val_injective\n    have hsub : U.image Fin.val ⊆ Finset.range (3 * n + 2) := by\n      intro m hm\n      rcases Finset.mem_image.mp hm with ⟨x, hx, rfl⟩\n      exact Finset.mem_range.mpr x.isLt\n    have hle := Finset.card_le_card hsub\n    rwa [hcard, Finset.card_range] at hle\n  omega\n  -- LEANIFY_PROOF_END\nend Leanify.Generated\n",
+    "status": {
+      "stage": "kernel_verified",
+      "problem": "THM009"
+    },
+    "verification": {
+      "status": "kernel_verified_semantic_audit_recorded",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "proof_nonblank_lines": 53,
+      "proof_sha256": "2ac66d965b02cab8375548ff8778bd228389fb438633b10fb01b3b61c1b1b966"
+    },
+    "metrics": {
+      "stage_active_wall_seconds": 361.54
+    }
+  },
+  {
+    "problem": "THM010",
+    "title": "Every differentiable function is continuous",
+    "demo": false,
+    "spec": "Every differentiable function is continuous",
+    "lean": "-- LEANIFY_IMPORTS_BEGIN\nimport Mathlib.Analysis.Calculus.FDeriv.Basic\n-- LEANIFY_IMPORTS_END\nnamespace Leanify.Generated\n-- LEANIFY_STATEMENT_BEGIN\ntheorem thm010 {𝕜 E F : Type*}\n    [NontriviallyNormedField 𝕜]\n    [NormedAddCommGroup E] [NormedSpace 𝕜 E]\n    [NormedAddCommGroup F] [NormedSpace 𝕜 F]\n    (f : E → F) (hf : Differentiable 𝕜 f) :\n    Continuous f := by\n-- LEANIFY_STATEMENT_END\n  -- LEANIFY_PROOF_BEGIN\nexact hf.continuous\n  -- LEANIFY_PROOF_END\nend Leanify.Generated\n",
+    "status": {
+      "stage": "kernel_verified",
+      "problem": "THM010"
+    },
+    "verification": {
+      "status": "kernel_verified_semantic_audit_recorded",
+      "axioms": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "proof_nonblank_lines": 1,
+      "proof_sha256": "9270b1fcdbe9a3cdaab41ea2105d2e7cf0b6cd2039abb2ae48dc9f0ee4db74e9"
+    },
+    "metrics": {
+      "stage_active_wall_seconds": 161.5
+    }
+  }
+]
