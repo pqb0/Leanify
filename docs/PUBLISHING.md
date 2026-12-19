@@ -40,7 +40,7 @@ git commit -m 'Add Pages proof gallery, LaTeX export and Ollama model picker'
 git push -u origin dev/v0.4.2-web
 ```
 
-In your repository, visit **Settings → Pages → Build and deployment → Deploy from a branch**, select branch `dev/v0.4.2-web` and folder `/docs`, and save. Your site would be at `https://pqb0.github.io/Leanify/` once GitHub Pages has built it. You can later merge the tested branch to `main` and change the Pages source to `main /docs`.
+In your repository, visit **Settings → Pages → Build and deployment → Deploy from a branch**, select branch `main` and folder `/docs` after merging, and save. Your site would be at `https://pqb0.github.io/Leanify/` once GitHub Pages has built it. You can later merge the tested branch to `main` and change the Pages source to `main /docs`.
 
 The GitHub connector currently has read-only permission, so this patch does not push to your repository or activate GitHub Pages for you.
 
@@ -54,4 +54,4 @@ The GitHub connector currently has read-only permission, so this patch does not 
 
 The dashboard now displays a symbolic rendering of the **generated Lean statement** in the Overview, LaTeX export, and Human approval dialog. The public static site renders the same theorem-derived mathematical representation and a conservative, unverified proof outline. The optional local Ollama explanation is intentionally **not** published in `docs/data/experiments.json`. See `docs/READABLE_MATH_v0.4.2.md`.
 
-Before publishing, check the selected verified theorem export with `--dry-run`, then open a local preview and inspect the browser console for JavaScript or MathJax errors. The `docs/data/experiments.json` file is shipped as `[]` so that no demonstration or private experiment is published implicitly.
+Before publishing, check the selected verified theorem export with `--dry-run`, then open a local preview and inspect the browser console for JavaScript or MathJax errors. The committed public snapshot contains THM007, THM009, and THM010. Review the exported records before every release.

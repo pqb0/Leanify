@@ -191,7 +191,7 @@
     }
     if(hyps.length)hyps.forEach(h=>parts.push({label:'Assumption',math:h}));
     parts.push({label:'Conclusion',math:conclusion});
-    const pre=[vars.length?'\\forall\\;'+vars.join(',\;'):'',hyps.length?'\\bigl('+hyps.join('\\land ')+'\\bigr)\\Longrightarrow':''].filter(Boolean).join('\\quad ');
+    const pre=[vars.length?'\\forall\\;'+vars.join(',\\;'):'',hyps.length?'\\bigl('+hyps.join('\\land ')+'\\bigr)\\Longrightarrow':''].filter(Boolean).join('\\quad ');
     return {math:(pre?pre+'\\quad ':'')+conclusion,parts,kind:'syntax-derived',parsed:true};
   }
   // Render only self-contained mathematical propositions from the proof; do not
