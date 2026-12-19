@@ -25,6 +25,8 @@ import threading
 import time
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
+from urllib.request import urlopen, Request
+from urllib.error import HTTPError, URLError
 
 # Import the already-installed Leanify controller. We never modify its code.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,7 +39,7 @@ MAX_LOG_CHARS = 100_000
 COMMANDS = frozenset({'new', 'run', 'statement', 'statement-check', 'continue',
                       'verify', 'status', 'metrics', 'bench-imports'})
 TASK_COMMANDS = frozenset({'new', 'run', 'statement', 'statement-check', 'continue',
-                           'verify', 'bench-imports', 'status', 'metrics'})
+                           'verify', 'bench-imports', 'status', 'metrics', 'explain'})
 ID_PATTERN = re.compile(r'[A-Z][A-Z0-9_]{2,31}\Z')
 MODEL_PATTERN = re.compile(r'[a-zA-Z0-9_./:@+\-]{1,160}\Z')
 IMPORT_PATTERN = re.compile(r'Mathlib(?:\.[A-Za-z][A-Za-z0-9_]*)*\Z')
@@ -64,6 +66,42 @@ def short_tail(path: Path, limit=MAX_LOG_CHARS):
                 'bytes': size}
     except FileNotFoundError:
         return {'text': '', 'truncated': False, 'bytes': 0}
+
+
+
+def ollama_models():
+    """Read-only loopback discovery. Never proxy arbitrary URLs or execute models."""
+    def get_json(endpoint):
+        req = Request('http://127.0.0.1:11434/api/' + endpoint,
+                      headers={'Accept': 'application/json'})
+        with urlopen(req, timeout=2.0) as response:
+            return json.loads(response.read(1_000_000))
+    result = {'online': False, 'server_version': None, 'models': [],
+              'opencode_detected': [], 'error': None, 'opencode_error': None}
+    try:
+        version = get_json('version')
+        tags = get_json('tags')
+        result['online'] = True
+        result['server_version'] = version.get('version')
+        entries = tags.get('models', [])
+        result['models'] = sorted({v['name'] for v in entries
+                                   if isinstance(v, dict) and isinstance(v.get('name'), str)
+                                   and MODEL_PATTERN.fullmatch(v['name'])})
+    except (OSError, ValueError, URLError, HTTPError, TimeoutError, json.JSONDecodeError) as exc:
+        result['error'] = str(exc)
+        return result
+    try:
+        completed = subprocess.run(['opencode', 'models'], capture_output=True,
+                                   text=True, timeout=8, check=False)
+        if completed.returncode:
+            result['opencode_error'] = (completed.stderr or completed.stdout)[-500:]
+        else:
+            result['opencode_detected'] = sorted({line.strip() for line in completed.stdout.splitlines()
+                                                  if line.strip().startswith('ollama/')
+                                                  and MODEL_PATTERN.fullmatch(line.strip())})
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        result['opencode_error'] = str(exc)
+    return result
 
 
 def problem_list(root):
@@ -100,6 +138,9 @@ def describe_problem(root, identifier):
     lock = safe_read_json(ex.lock)
     text = ex.source()
     spec = ex.spec.read_text(encoding='utf-8')
+    explanation = safe_read_json(ex.home / 'readable_explanation.json')
+    if not isinstance(explanation, dict) or explanation.get('source_sha256') != hashlib.sha256(text.encode('utf-8')).hexdigest():
+        explanation = None
     logfiles = []
     for subdir in ('agent_runs', 'ui_runs'):
         directory = ex.home / subdir
@@ -120,7 +161,7 @@ def describe_problem(root, identifier):
             'lock': {k: lock.get(k) for k in ('approved_utc', 'selected_imports',
                                             'statement_sha256', 'status')}
                     if lock else None,
-            'spec': spec, 'lean': text,
+            'spec': spec, 'lean': text, 'explanation': explanation,
             'source_sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(),
             'spec_sha256': hashlib.sha256(spec.encode('utf-8')).hexdigest(),
             'logs': logfiles, 'benchmarks': benchmarks,
@@ -352,6 +393,17 @@ def make_action(root, payload):
         raise ValueError('Unsupported action')
     identifier = payload.get('id')
     args = [sys.executable, 'scripts/leanify.py', action]
+    if action == 'explain':
+        core.validate_id(identifier)
+        ex = core.Experiment(identifier, root)
+        ex.load()
+        model = validate_model(payload.get('model'))
+        if not model or not model.startswith('ollama/'):
+            raise ValueError('Readable AI proof drafts require an Ollama model; use Find Ollama and select a local model')
+        local = model.removeprefix('ollama/')
+        if re.search(r'[-_:]cloud$', local):
+            raise ValueError('Select an installed LOCAL Ollama model, not a cloud model')
+        return [sys.executable, 'scripts/leanify_explain.py', identifier, '--model', local], identifier
     if action in ('new', 'run'):
         informal = payload.get('informal', '')
         if not isinstance(informal, str) or not informal.strip() or len(informal) > 20000:
@@ -455,7 +507,7 @@ def approval_command(root, payload):
 
 
 class APIHandler(BaseHTTPRequestHandler):
-    server_version = 'LeanifyUI/0.1'
+    server_version = 'LeanifyUI/0.4.2'
 
     def log_message(self, format, *args):
         # Avoid printing every poll into the server terminal.
@@ -496,7 +548,9 @@ class APIHandler(BaseHTTPRequestHandler):
         query = parse_qs(uri.query)
         root = self.server.project_root
         try:
-            if uri.path == '/api/state':
+            if uri.path == '/api/ollama':
+                self.send_json(ollama_models())
+            elif uri.path == '/api/state':
                 self.send_json({'problems': problem_list(root),
                                 'jobs': self.server.jobs.list(),
                                 'next_id': core.next_id(root)})
@@ -509,7 +563,7 @@ class APIHandler(BaseHTTPRequestHandler):
                 self.send_json(problem_log(root, identifier, name))
             elif uri.path.startswith('/api/job/'):
                 self.send_json(self.server.jobs.get(uri.path.removeprefix('/api/job/')))
-            elif uri.path == '/' or uri.path in ('/index.html', '/app.js', '/style.css'):
+            elif uri.path == '/' or uri.path in ('/index.html', '/app.js', '/style.css', '/latex.js'):
                 file = ASSETS / (uri.path.lstrip('/') or 'index.html')
                 if not file.is_file():
                     raise FileNotFoundError(str(file))

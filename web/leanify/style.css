@@ -9,3 +9,32 @@
 .attempt-table th{color:var(--muted,#94a3b8);font-weight:600;border-bottom:1px solid var(--line,#29303a);padding:11px 12px}
 .attempt-table td{vertical-align:top;border-bottom:1px solid var(--line,#29303a);padding:12px;overflow-wrap:anywhere}
 .attempt-table .small-note{margin-top:3px;overflow-wrap:anywhere;font-size:11px}
+
+/* Mathematical export / local models */
+.model-bar{flex-wrap:wrap}.model-bar #ollama-select{max-width:245px}.model-bar #ollama-status{flex-basis:100%}.export-textarea{min-height:460px!important;font:12px/1.6 var(--mono)!important;white-space:pre;tab-size:2}.math-preview{overflow-x:auto;background:#0c1722;border:1px solid var(--line);border-radius:8px;padding:18px;color:#dfecff;margin-top:10px}
+
+/* v0.4.2 readable mathematical presentation */
+.math-output,.math-preview{overflow:auto;max-width:100%;line-height:1.9;}
+.math-display{min-height:36px;font-size:1.06em;overflow-x:auto;padding:8px 0;}
+.proof-steps ol,.proof-outline{padding-left:24px;display:grid;gap:14px;}
+.proof-steps li{padding-left:4px;line-height:1.6;}
+.proof-steps li p{margin:0 0 7px;}
+.proof-formula{margin:8px 0;}
+summary{cursor:pointer;color:var(--accent);margin:14px 0 8px;}
+.review-box{white-space:pre-wrap;}
+.modal .math-preview{max-height:250px;overflow:auto;}
+
+/* v0.4.2.1: contained, accessible mathematical display. Avoid grid min-content expansion. */
+.main-column,.content,.tab-content,.grid2,.grid2>*,.stack,.card,.info-card,
+.proof-steps,.proof-steps ol,.proof-steps li,.math-output,.math-preview,.statement-parts,.statement-part{min-width:0;max-width:100%;}
+.proof-steps ol{display:block;}
+.proof-steps li{margin:0 0 18px;}
+.math-output,.math-preview{width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;}
+.math-display{width:max-content;min-width:100%;max-width:none;overflow:visible;padding:4px 10px 8px;}
+.math-display mjx-container[display="true"]{margin:.5em 0;min-width:0;}
+.math-display mjx-container[jax="CHTML"]{max-width:none;}
+.statement-parts{display:grid;gap:12px;}
+.statement-part{min-width:0;}
+.part-label{font:700 10px var(--mono);letter-spacing:1.3px;color:var(--dim);text-transform:uppercase;margin-bottom:6px;}
+.proof-steps pre,.card details{max-width:100%;overflow-x:auto;}
+@media(max-width:750px){.math-preview{padding:8px;}.math-display{font-size:.92em;}}
